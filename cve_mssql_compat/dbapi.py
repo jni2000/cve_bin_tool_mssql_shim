@@ -5,6 +5,7 @@ import re
 from collections.abc import Iterator
 from typing import Any, Callable
 
+from .credentials import CredentialError, file_connection_string
 from .translator import translate
 from .routing import logical_database_name, sql_server_database_for, with_database
 
@@ -239,20 +240,23 @@ def connect(database=None, timeout=5.0, **kwargs) -> Connection:
     """
     pyodbc = _load_pyodbc()
     base_conn_str = os.environ.get("CVE_MSSQL_CONNECTION_STRING")
-    if not base_conn_str:
-        raise OperationalError(
-            "CVE_MSSQL_CONNECTION_STRING is not set; example: "
-            "DRIVER={ODBC Driver 18 for SQL Server};SERVER=host;UID=user;PWD=secret;Encrypt=yes"
-        )
     try:
         target_db = sql_server_database_for(database)
-        conn_str = with_database(base_conn_str, target_db)
-        raw = pyodbc.connect(conn_str, timeout=int(timeout), autocommit=False)
+        if base_conn_str:
+            conn_str = with_database(base_conn_str, target_db)
+        else:
+            conn_str = file_connection_string(target_db)
+    except CredentialError as exc:
+        raise OperationalError(str(exc)) from None
     except Exception as exc:
-        if isinstance(exc, Error):
-            raise
         raise _map_error(exc) from exc
+    try:
+        raw = pyodbc.connect(conn_str, timeout=int(timeout), autocommit=False)
+    except Exception:
+        # Driver diagnostics may contain credentials; never expose them here.
+        raise OperationalError("SQL Server connection failed; check login, network and TLS settings") from None
     conn = Connection(raw)
     conn.sqlite_database = logical_database_name(database)
     conn.sql_server_database = target_db
     return conn
+

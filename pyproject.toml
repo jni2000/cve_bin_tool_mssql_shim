@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cve-mssql-compat"
-version = "0.3.6"
+version = "0.3.8"
 description = "Minimal sqlite3 compatibility layer for cve-bin-tool sodiacs backed by SQL Server"
 requires-python = ">=3.10"
 dependencies = ["pyodbc>=5.0"]
@@ -14,3 +14,4 @@ cve-bin-tool-mssql = "cve_mssql_compat.launcher:main"
 
 [tool.setuptools.packages.find]
 include = ["cve_mssql_compat*"]
+
