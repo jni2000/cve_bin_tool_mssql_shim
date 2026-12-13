@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 import types
 from pathlib import Path
+from importlib.metadata import version
 
 
 def _install_sqlite_proxy():
@@ -51,7 +52,7 @@ def main():
     from .version import __version__
 
     if "--shim-version" in sys.argv[1:]:
-        print(f"cve-bin-tool-mssql compability shim v{__version__}")
+        print(f"cve-bin-tool-mssql compatibility shim v{version('cve-mssql-compat')}")
         return 0
 
     _install_sqlite_proxy()
